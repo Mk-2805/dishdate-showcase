@@ -2,9 +2,7 @@
 
 **An iPhone app that turns the recipes you save from TikTok and Instagram into meals you actually cook.**
 
-People save recipes from social media and never cook them. DishDate lets you save a recipe from anywhere, plan the day you'll cook it, and reminds you the evening before with exactly what to buy.
-
-> **Source code is private.** This repo shows what the app does and how it's built. If you're hiring and want to look at the code, [contact me](https://github.com/Mk-2805) and I'll give you read access.
+> **Source code is private.** This repo shows the product: the problem, the decisions behind it and the full [product spec](docs/product-spec.md) I work from. If you're hiring and want to see the code too, [get in touch](https://github.com/Mk-2805) and I'll give you read access.
 
 <p>
   <img src="screenshots/02-recipes.jpg" width="200" alt="Recipes screen with a week strip and photo grid">
@@ -13,30 +11,56 @@ People save recipes from social media and never cook them. DishDate lets you sav
   <img src="screenshots/05-shopping.jpg" width="200" alt="Merged shopping list grouped by aisle">
 </p>
 
-## At a glance
+## The problem
 
-| | |
-|---|---|
-| **Platform** | iOS (SwiftUI, SwiftData), with a Share Extension |
-| **Backend** | Cloudflare Worker in TypeScript, calling Claude to pull recipes out of captions, web pages and videos |
-| **Size** | About 14,600 lines of Swift and TypeScript |
-| **Tests** | 181 automated tests: 128 core logic, 12 end-to-end UI flows, 41 backend |
-| **AI quality** | 41 test questions run against the cooking helper to check its answers |
-| **Status** | Working MVP, running on the iPhone. Not on the App Store yet. |
+People save recipes on TikTok and Instagram and almost never cook them. The saves sit in each app's own folder, half the recipe is spoken in a video, and when someone does decide to cook, they find out at 6pm that they're missing an ingredient.
 
-## What it does
+The gap isn't finding recipes. It's the step between "I'd like to make that" and having the food in the house.
 
-**Save from anywhere.** Share a TikTok, an Instagram post or any recipe website to DishDate. It reads the page's recipe data when there is some, and otherwise asks the AI to pull out the ingredients and steps. It can also listen to a saved cooking video and write the recipe from what's said. Every import ends on a screen you can edit, and if an import fails the link is kept as a bookmark, so nothing is lost.
+**Who it's for:** UK home cooks who find recipes on social media. iPhone first; Android and other countries later.
 
-**Plan and get reminded.** Put recipes on a week or month plan. By default, DishDate reminds you at 18:00 the evening before with what you need to buy. Tapping the reminder opens that day's shopping list.
+## What success looks like
 
-**One merged shopping list.** "2 onions + 1 onion = 3 onions", grouped by supermarket aisle, scaled to the servings you planned.
+The one measure that matters is **saved recipes that actually get cooked**. The app already records it: cook mode's Finished button and the "Did you cook this?" card both log a cooked meal, so the number exists as soon as real people use the app.
 
-**Cook mode.** One step at a time, with the screen kept awake. "Simmer for 10 minutes" becomes a one-tap timer that rings even when the phone is locked.
+The targets I designed each step against:
 
-**Ask about this recipe.** A cooking-only AI helper that knows the recipe, the servings and the step you're on. It politely declines questions that aren't about food.
+| Step | Target |
+| --- | --- |
+| Save a recipe from TikTok or Instagram | The same two taps as sharing to a friend |
+| Plan it | "Thursday dinner, for four" in a few taps |
+| Shop for it | A reminder the evening before, listing exactly what to buy |
+| First launch | The idea understood in under 30 seconds, then asked for notifications |
 
-**Pantry.** Keep track of what's at home. Anything you already have is crossed off the shopping list, and "What can I make?" suggests dishes from your saved recipes first, then new ideas you can save or plan in one tap.
+**Not tested with users yet.** The first thing to learn is whether people act on the 18:00 reminder. The whole app depends on that moment.
+
+## What I built, and what I left out
+
+**Built:** saving from websites, TikTok, Instagram and cooking videos; a week and month planner; shopping reminders; one merged shopping list; cook mode with timers; an AI cooking helper; and a pantry that crosses things off the list and suggests what to cook.
+
+**Left out of the first version, on purpose:**
+
+- **Accounts.** Recipes stay on the phone, so there's no sign-up between someone and their first saved recipe. Accounts come with the paid plan.
+- **Android and other countries.** One platform and one market (UK units, Monday-first weeks, 24-hour times) until the core loop works.
+- **Receipt scanning and use-by dates** for the pantry. Useful, but the pantry has to be trusted before it's made richer.
+- **"Add to list" on AI dish ideas.** Save and Plan it shipped first because they cover the main path.
+
+## Key decisions
+
+- **The reminder is the product.** Plans fail at the shop, not at the planning stage. So the reminder arrives the day before at 18:00, early enough to shop on the way home, and opens that meal's shopping list.
+- **Ask for notification permission in context.** iOS lets an app ask only once, and a cold ask is often refused, after which reminders never work. The ask comes on the last welcome page, after explaining why, and Skip can't jump past it.
+- **AI only when it's needed.** Imports read the recipe data built into the page first (free and exact), then ask the AI, then keep a bookmark. A link is never lost, and most imports cost nothing.
+- **Label AI honestly.** Every AI import ends on an editable review screen that says the recipe was read with AI and should be checked. A dark sparkle marks everything AI wrote.
+- **Keep the AI helper on cooking only.** It knows the recipe, the servings and the step you're on, follows UK food-safety guidance, never promises a dish is safe for an allergy, and politely declines anything that isn't about food. That keeps cost and risk small.
+- **Pantry gets its own tab.** I drew two options: its own tab, or a half of the Shopping tab. Its own tab won because it's easier to find and has room for "Ready to cook". The trade-off is that the link with Shopping is less obvious, so crossed-off items say "In your pantry".
+- **"What can I make?" starts with recipes you've already saved.** Those answers are worked out on the phone, so they're free and always accurate. New AI ideas come only if you ask.
+
+## Results so far
+
+- **181 automated tests** on every change: 128 for the logic (ingredients, unit conversion, scaling, shopping totals, reminder times across clock changes, timers), 41 for the server, 12 tap-through tests of the main flows.
+- **AI helper quality:** 41 test questions covering recipes, food safety, allergies, off-topic and trick questions. 39 passed on the first run; the other 2 were mistakes in the checker, not the answers.
+- **AI cost:** about 1.2p a question, so about 36p a month for someone asking 30 questions. That's the basis for choosing a free limit before a paywall.
+- **Launch speed:** building tabs only when first opened took the first frame from about 0.6–1.2 seconds to about 0.4–0.8 seconds in the Simulator.
 
 <p>
   <img src="screenshots/06-cook-mode.jpg" width="200" alt="Cook mode step with a running 10-minute timer">
@@ -45,28 +69,34 @@ People save recipes from social media and never cook them. DishDate lets you sav
   <img src="screenshots/09-what-can-i-make.jpg" width="200" alt="What can I make? answer with dish cards">
 </p>
 
-## Engineering highlights
-
-- **Business logic kept apart from the UI.** Anything that can be tested without a screen (ingredient parsing, merging, unit conversion, reminder timing, pantry matching) lives in a separate Swift package with its own tests.
-- **Reminders are recalculated, not edited.** After any change, the app works out which notifications *should* exist and replaces the old ones, so a moved or deleted meal can never leave a stale reminder. It stays within iOS's 64-notification limit and handles UK clock changes.
-- **Import falls back step by step:** structured recipe data (free and exact), then AI, then a bookmark. The AI's output is checked against a strict schema before the app trusts it.
-- **The Share Extension only saves the link.** Extensions have tight memory and time limits, so the main app does the import next time it opens.
-- **Built for the UK:** metric units (imperial is converted on import), Monday-first weeks, 24-hour times.
-- **Ready for iCloud sync:** the data model already meets CloudKit's rules.
-
 ## Design
 
-I explored three visual directions before building, then restyled every screen in the chosen one: "Fresh Market", with herb green, airy white cards and a photo grid.
+I explored three visual directions before restyling: Kitchen Table (warm, editorial), Fresh Market (clean, herb green, airy cards) and Sunday Kitchen (bold, playful). I chose **Fresh Market** because food apps sell on appetite and calm. I built it as a small design system (colours, spacing and shared parts) so new features match without extra work. Secondary text passes the 4.5:1 contrast standard in light and dark mode.
 
 | First version | Redesign | Today |
 |---|---|---|
 | <img src="screenshots/evolution-1-first.jpg" width="200" alt="First version: a plain list"> | <img src="screenshots/evolution-2-redesign.jpg" width="200" alt="Redesign with week strip and grid"> | <img src="screenshots/evolution-3-today.jpg" width="200" alt="Today, with photos"> |
 
-## What's next
+## Open questions and what's next
 
-- A free monthly limit on AI features, which needs accounts
-- "Add to list" on AI dish ideas
-- Receipt scanning and use-by dates for the pantry
+**Before the App Store**
+
+1. Test on a real iPhone: TikTok and Instagram sharing, reminder timing and dark mode can't be fully checked in the Simulator.
+2. Privacy policy, final name and icon, and the store listing.
+3. Accounts, which unlock the paid plan.
+
+**Decisions still open**
+
+- [ ] How many free AI questions a month before the paywall.
+- [ ] Which AI model for free users: the current one for everyone, or a model about 40 times cheaper for the free tier.
+- [ ] The price of the paid plan.
+
+## How it's built
+
+- **iPhone app** in SwiftUI and SwiftData, with a Share Extension. About 14,600 lines of Swift and TypeScript.
+- **Backend:** a Cloudflare Worker in TypeScript that calls Claude to read captions, web pages and video transcripts. The AI's output is checked against a strict schema before the app trusts it.
+- **Logic kept apart from the screens** in its own tested Swift package.
+- **Reminders are recalculated, not edited,** so a moved or deleted meal never leaves a stale reminder. They stay within iOS's 64-notification limit and handle UK clock changes.
 
 ---
 
